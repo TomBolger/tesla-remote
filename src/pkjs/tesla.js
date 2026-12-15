@@ -56,12 +56,18 @@ function form(o) {
 function parse(text) { try { return JSON.parse(text); } catch (e) { return null; } }
 
 // ---------- OAuth ----------
-function saveTokens(j) {
+function saveTokens(j, usedRefresh) {
   var t = tokens();
   t.access = j.access_token;
-  if (j.refresh_token) t.refresh = j.refresh_token;
+  if (j.refresh_token) {
+    // Tesla keeps the last-used refresh token working for 24 hours; keep it as a fallback.
+    if (usedRefresh && usedRefresh !== j.refresh_token) t.prevRefresh = usedRefresh;
+    t.refresh = j.refresh_token;
+  }
   t.expiresAt = Date.now() + (j.expires_in || 28800) * 1000;
   setJSON('tr_tokens', t);
+  var c = cfg();
+  if (c.authError) { delete c.authError; saveCfg(c); }
 }
 function exchangeCode(code, cb) {
   var c = cfg();
@@ -71,19 +77,42 @@ function exchangeCode(code, cb) {
   }), function (s, t) {
     var j = parse(t);
     if (s !== 200 || !j || !j.access_token) return cb(err('auth', 'Sign-in failed', (j && (j.error_description || j.error)) || s));
-    saveTokens(j); cb(null);
+    saveTokens(j); var c2 = cfg(); delete c2.authError; saveCfg(c2); cb(null);
   });
 }
+// Refresh tokens are single use. Two refreshes racing with the same token can leave the app holding one
+// Tesla has already replaced, so only one refresh ever runs at a time and everyone else waits for it.
+var refreshWaiters = null;
 function refresh(cb) {
-  var c = cfg(), t = tokens();
-  if (!t.refresh) return cb(err('setup', 'Sign in on phone'));
+  if (refreshWaiters) return refreshWaiters.push(cb);
+  refreshWaiters = [cb];
+  function finish(e) {
+    var w = refreshWaiters; refreshWaiters = null;
+    if (e && e.code === 'expired') {
+      var c = cfg(); c.authError = e.extra || 'Tesla ended the sign-in'; saveCfg(c);
+      e = err('setup', 'Sign in again', e.extra);
+    }
+    w.forEach(function (f) { f(e); });
+  }
+  var t = tokens();
+  if (!t.refresh) return finish(err('setup', 'Sign in on phone'));
+  useRefresh(t.refresh, function (e) {
+    if (e && e.code === 'expired' && t.prevRefresh && t.prevRefresh !== t.refresh) return useRefresh(t.prevRefresh, finish);
+    finish(e);
+  });
+}
+function useRefresh(rt, cb) {
+  var c = cfg();
   http('POST', TOKEN_URL, { 'Content-Type': 'application/x-www-form-urlencoded' }, form({
-    grant_type: 'refresh_token', client_id: c.clientId, refresh_token: t.refresh
+    grant_type: 'refresh_token', client_id: c.clientId, refresh_token: rt
   }), function (s, txt) {
     var j = parse(txt);
-    if (s === 200 && j && j.access_token) { saveTokens(j); return cb(null); }
+    if (s === 200 && j && j.access_token) { saveTokens(j, rt); return cb(null); }
     if (s === 0) return cb(err('net', 'No connection'));
-    cb(err('setup', 'Sign in again'));
+    var why = (j && (j.error_description || j.error)) || ('HTTP ' + s);
+    // Only a definite "this sign-in is no longer valid" means signing in again; anything else is temporary.
+    if (s >= 400 && s < 500 && j && /invalid_grant|login_required|invalid_token|unauthorized_client/i.test(j.error || '')) return cb(err('expired', 'Sign in again', why));
+    cb(err('server', 'Tesla sign-in busy, try again', why));
   });
 }
 function withToken(cb) {
@@ -528,6 +557,6 @@ function command(name, value, progress, cb) {
 module.exports = {
   FLEET: FLEET, SCOPES: SCOPES, cfg: cfg, saveCfg: saveCfg, tokens: tokens, getJSON: getJSON, setJSON: setJSON,
   completeSignIn: completeSignIn, retryRegistration: retryRegistration, listVehicles: listVehicles, vehicleData: vehicleData,
-  vehicleState: vehicleState, wake: wake, signedData: signedData, estimateMotion: estimateMotion, nearbyChargers: nearbyChargers, command: command, COMMANDS: COMMANDS,
+  vehicleState: vehicleState, wake: wake, signedData: signedData, estimateMotion: estimateMotion, refresh: refresh, nearbyChargers: nearbyChargers, command: command, COMMANDS: COMMANDS,
   _internal: { handshake: handshake, sendSigned: sendSigned, tlv: tlv }
 };

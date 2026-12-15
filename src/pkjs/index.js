@@ -515,7 +515,7 @@ Pebble.addEventListener('showConfiguration', function () {
   var c = T.cfg(), tk = T.tokens();
   var current = {
     clientId: c.clientId || '', hasSecret: !!c.clientSecret, domain: c.domain || '',
-    region: c.region || 'na', pubHex: c.pubHex || '', signedIn: !!tk.refresh,
+    region: c.region || 'na', pubHex: c.pubHex || '', signedIn: !!tk.refresh && !c.authError, authError: c.authError || '',
     vehicles: c.vehicles || [], vin: c.vin || '', carName: c.carName || '',
     tempUnit: c.tempUnit || '', distUnit: c.distUnit || '', registerError: c.registerError || '',
     paired: !!c.paired, needPair: !!c.needPair, relay: c.relay || '', lastError: c.lastError || '',

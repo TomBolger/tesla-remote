@@ -386,6 +386,7 @@ function render() {
 
   // top notice: problems first, then status
   if (c.bigint === false) notice('bad', '<b>Please update the Pebble app.</b> Your version can\'t send car commands.');
+  else if (c.authError && !state.signOut) notice('bad', '<b>Tesla ended your sign-in.</b> This happens now and then. Do step 3 again to sign back in; nothing else needs redoing.<br><small>' + esc(c.authError) + '</small>');
   else if (c.registerError && c.signedIn) notice('bad', '<b>Tesla didn\'t accept your app yet.</b><br>' + esc(c.registerError) +
     '<br>Check that your Tesla app\'s allowed origin is exactly <b>' + esc(origin || 'https://your-address.fleetkey.net') + '</b>.',
     '<button class="btn" onclick="save({ retryRegister: true })">Try again</button>');
