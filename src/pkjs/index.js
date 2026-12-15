@@ -527,6 +527,12 @@ Pebble.addEventListener('showConfiguration', function () {
     Object.keys(c).forEach(function (k) { if (['lastError', 'registerError', 'needPair'].indexOf(k) < 0) keep[k] = c[k]; });
     current.backup = { v: 1, cfg: keep, tokens: tk };
   }
+  // For another app that reads the car (settings, "Use this car in another app"): the Tesla app's
+  // details only. It signs in itself, and never gets the car key.
+  if (c.clientId) {
+    current.share = { v: 1, cfg: { clientId: c.clientId, clientSecret: c.clientSecret || '', domain: c.domain || '', region: c.region || 'na',
+      base: c.base || '', redirectUri: c.redirectUri || '', relay: c.relay || '', vin: c.vin || '', vehicles: c.vehicles || [], carName: c.carName || '' } };
+  }
   Pebble.openURL(CONFIG_URL + '#' + encodeURIComponent(JSON.stringify(current)));
 });
 

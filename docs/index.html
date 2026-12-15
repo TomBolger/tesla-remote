@@ -189,6 +189,19 @@
       <div class="hint">Save it somewhere safe, like your password manager or a note.</div>
     </div>
   </details>
+  <details id="shareBox" style="margin-top:14px"><summary>Use this car in another app</summary>
+    <p class="hint">For apps that read your car, like the AdaptiveInfo watchface: makes a code with your Tesla app's details (not your sign-in,
+      not the key to your car), locked with a password you choose. Paste it into the other app's settings, then sign in to Tesla there once:
+      Tesla's sign-ins renew one at a time, so two apps can't share one.</p>
+    <label for="sharePass">Choose a password</label>
+    <input id="sharePass" type="password">
+    <div class="hint" id="shareHint"></div>
+    <button class="btn" onclick="makeShare(this)">Make share code</button>
+    <div id="shareOut" style="display:none">
+      <textarea id="shareCode" readonly></textarea>
+      <button class="btn ghost" onclick="copyText($('shareCode').value, this)">Copy share code</button>
+    </div>
+  </details>
   <details style="margin-top:14px"><summary>Advanced</summary>
     <label for="relay">Relay address</label>
     <input id="relay" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -204,7 +217,7 @@
   <h2>Signed in to Tesla ✓</h2>
   <p>Your sign-in code:</p>
   <div class="copyrow"><code id="codeText"></code><button onclick="copyText($('codeText').textContent, this)">Copy code</button></div>
-  <p style="margin-top:14px">Now go back to the <b>Pebble app</b>, open <b>Tesla Remote</b> settings, paste the code into step 3 and tap <b>Finish</b>. The code expires in a few minutes.</p>
+  <p style="margin-top:14px" id="codeNext">Now go back to the <b>Pebble app</b>, open <b>Tesla Remote</b> settings, paste the code into step 3 and tap <b>Finish</b>. The code expires in a few minutes.</p>
 </div>
 
 <script>
@@ -443,6 +456,23 @@ function makeBackup(btn) {
     $('backupOut').style.display = '';
   });
 }
+// The share code: the same lock as a backup, but only what another app needs to sign in with your
+// Tesla app (no tokens, no car key).
+function makeShare(btn) {
+  var pass = $('sharePass').value, data = state.current.share;
+  if (!data) { $('shareHint').textContent = 'Finish setup first.'; return; }
+  if (pass.length < 4) { $('shareHint').textContent = 'Choose a password of at least 4 characters.'; return; }
+  $('shareHint').textContent = '';
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  passKey(pass, salt).then(function (k) {
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(data)));
+  }).then(function (ct) {
+    var all = new Uint8Array(28 + ct.byteLength);
+    all.set(salt, 0); all.set(iv, 16); all.set(new Uint8Array(ct), 28);
+    $('shareCode').value = 'TRB1.' + b64u(all);
+    $('shareOut').style.display = '';
+  });
+}
 function restoreBackup() {
   var code = $('restoreCode').value.replace(/\s+/g, ''), pass = $('restorePass').value;
   if (code.indexOf('TRB1.') !== 0) { $('restoreHint').textContent = 'That doesn\'t look like a backup code. It starts with TRB1.'; return; }
@@ -483,6 +513,9 @@ function save(extra) {
     Array.prototype.forEach.call(document.querySelectorAll('.card, .step, .progress, #notice, .sub'), function (el) { el.style.display = 'none'; });
     $('codeView').style.display = '';
     $('codeText').textContent = q.get('code');
+    // Signed in for another app (AdaptiveInfo marks its sign-ins with state "ai…"): back to that app instead.
+    if (/^ai/.test(q.get('state') || '')) $('codeNext').innerHTML = 'Now go back to the <b>Pebble app</b>, open the <b>AdaptiveInfo</b> watchface\'s settings, ' +
+      'paste the code under <b>Your Tesla</b> and tap <b>Sign in</b>. The code expires in a few minutes.';
     history.replaceState(null, '', REDIRECT);
     return;
   }
