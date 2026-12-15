@@ -25,6 +25,10 @@ def configure(ctx):
 
 def build(ctx):
     ctx.load('pebble_sdk')
+    # The plugin runs as one file: bundle src/plugin/main.js with the phone code it uses
+    import subprocess
+    import sys
+    subprocess.check_call([sys.executable, ctx.path.find_node('tools/build_plugin.py').abspath()])
 
     build_worker = os.path.exists('worker_src')
     binaries = []

@@ -30,6 +30,13 @@ couple of things back. The page remembers your progress while you switch apps.
 
 Tesla gives every account a monthly API allowance that covers normal personal use, and this project charges nothing.
 
+## Voice control (Billy and other assistants)
+Tesla Remote is also a Pebble plugin (Pebble app 2.0 or newer). An assistant such as Billy can read the car's
+status and send it commands by voice ("lock my car", "warm the car up to 70", "how much charge do I have?"),
+using Tesla Remote's own setup on your phone: nothing is copied or shared. The Pebble app asks you once before
+another app may control your car. Unlocking, the frunk, the trunk and the horn always ask on the watch first.
+Code: `src/plugin/main.js` (bundled with the phone code into `src/plugin/index.js` by `tools/build_plugin.py`).
+
 ## Watch buttons
 - Home: Up/Down choose a control, Select runs it, hold Select to wake the car and refresh.
 - Climate: Up/Down change the temperature, Select turns climate on or off, hold Select for defrost and seat heat.
@@ -40,7 +47,7 @@ Tesla gives every account a monthly API allowance that covers normal personal us
 - `docs/index.html`: the setup page. It must be on HTTPS because Tesla redirects back to it after sign-in. Turn on GitHub Pages for the `docs/` folder and make sure `CONFIG_URL` in `src/pkjs/index.js` matches.
 - `relay/worker.js`: the relay. Deploy it as a Cloudflare Worker and put its address in `RELAY_DEFAULT` in `docs/index.html`.
 - Art: source images live in `art/`. `python3 tools/make_assets.py` rebuilds the watch images and `src/c/art_geo.h`. A Cybertruck sheet with a third row (1600 x 288, row 3 = tonneau opening) is picked up automatically.
-- Build: `pebble build`. Tests: `node test/protocol_test.js` and `node test/menu_test.js` (needs Python packages `cryptography` and `protobuf`, plus Python classes compiled from Tesla's `.proto` files in `test/pb/`).
+- Build: `pebble build`. Tests: `node test/plugin_test.js`, `node test/protocol_test.js` and `node test/menu_test.js` (needs Python packages `cryptography` and `protobuf`, plus Python classes compiled from Tesla's `.proto` files in `test/pb/`).
 
 ## Notes
 - The car key is stored inside the Pebble phone app on your phone. Remove it from the car (Controls > Locks) if you lose the phone.

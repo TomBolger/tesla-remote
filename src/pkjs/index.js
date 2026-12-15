@@ -12,7 +12,7 @@ var CMDS = [null, 'lock', 'unlock', 'frunk', 'trunk', 'climate_on', 'climate_off
   'set_temps', 'trunk_close', 'tonneau_open', 'tonneau_close', 'tonneau_stop'];
 var STATE = { UNKNOWN: 0, ONLINE: 1, ASLEEP: 2, OFFLINE: 3, ERROR: 4, SETUP: 5, PAIR: 6, BUSY: 7 };
 var NO_TEMP = -1000;
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
 
 // ---------- message queue (Pebble only allows one in flight) ----------
 var queue = [], sending = false;

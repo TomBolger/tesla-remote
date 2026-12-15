@@ -1,7 +1,7 @@
 {
   "name": "tesla-remote",
   "author": "TomBolger",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app",
     "tesla"
@@ -569,6 +569,435 @@
     "usesPermissions": [
       "Internet",
       "Location"
-    ]
+    ],
+    "plugin": {
+      "description": "Your Tesla, through Tesla Remote's own setup on this phone: its status (battery, range, charging, locks, climate, temperatures, Sentry) and commands (lock, climate, seat heat, frunk and trunk, charging, windows, horn and lights).",
+      "script": "src/plugin/index.js",
+      "definesPermissions": [
+        {
+          "name": "CarControl",
+          "label": "Control your Tesla",
+          "kind": "write"
+        }
+      ],
+      "sources": [
+        {
+          "category": "vehicle",
+          "items": [
+            "tesla"
+          ],
+          "properties": {
+            "name": [
+              "shortText"
+            ],
+            "state": [
+              "shortText"
+            ],
+            "battery": [
+              "numericValue"
+            ],
+            "range": [
+              "numericValue"
+            ],
+            "charging": [
+              "shortText"
+            ],
+            "charge_limit": [
+              "numericValue"
+            ],
+            "locked": [
+              "boolean",
+              "shortText"
+            ],
+            "climate": [
+              "boolean",
+              "shortText"
+            ],
+            "inside_temp": [
+              "numericValue"
+            ],
+            "outside_temp": [
+              "numericValue"
+            ],
+            "set_temp": [
+              "numericValue"
+            ],
+            "sentry": [
+              "boolean",
+              "shortText"
+            ],
+            "doors_open": [
+              "shortText"
+            ],
+            "windows": [
+              "shortText"
+            ],
+            "updated": [
+              "timestamp"
+            ]
+          },
+          "supportsMultiple": false,
+          "suggestedRefreshIntervalSec": 300
+        }
+      ],
+      "actions": [
+        {
+          "name": "lock",
+          "description": "Lock the car.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [
+            "vehicle/tesla/locked"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "unlock",
+          "description": "Unlock the car.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [
+            "vehicle/tesla/locked"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ],
+          "requiresConfirmation": true
+        },
+        {
+          "name": "climate",
+          "description": "Turn climate on (optionally to a temperature) or off. Wakes the car if needed.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean",
+                "description": "false turns it off"
+              },
+              "temperature": {
+                "type": "number",
+                "description": "Optional cabin temperature"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "C"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/climate",
+            "vehicle/tesla/set_temp"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "set_temperature",
+          "description": "Set the cabin temperature.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "temperature": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "C"
+                ]
+              }
+            },
+            "required": [
+              "temperature"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/set_temp"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "defrost",
+          "description": "Defrost the whole car (max heat, defrosters) or stop.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean",
+                "description": "false stops it"
+              }
+            },
+            "required": [
+              "on"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/climate"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "seat_heater",
+          "description": "Seat heater level 0 (off) to 3.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "seat": {
+                "type": "string",
+                "enum": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_center",
+                  "rear_right",
+                  "third_row_left",
+                  "third_row_right"
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "seat",
+              "level"
+            ]
+          },
+          "targets": [],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "steering_wheel_heater",
+          "description": "Steering wheel heater on or off.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean",
+                "description": ""
+              }
+            },
+            "required": [
+              "on"
+            ]
+          },
+          "targets": [],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "open_frunk",
+          "description": "Open the front trunk.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [
+            "vehicle/tesla/doors_open"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ],
+          "requiresConfirmation": true
+        },
+        {
+          "name": "open_trunk",
+          "description": "Open the rear trunk (Cybertruck: tailgate).",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [
+            "vehicle/tesla/doors_open"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ],
+          "requiresConfirmation": true
+        },
+        {
+          "name": "close_trunk",
+          "description": "Close the powered rear trunk.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [
+            "vehicle/tesla/doors_open"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ],
+          "requiresConfirmation": true
+        },
+        {
+          "name": "charging",
+          "description": "Start or stop charging.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "boolean",
+                "description": "false stops"
+              }
+            },
+            "required": [
+              "start"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/charging"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "set_charge_limit",
+          "description": "Set the charge limit (50-100%).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "percent": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/charge_limit"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "charge_port",
+          "description": "Open or close the charge port.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "open": {
+                "type": "boolean",
+                "description": "false closes"
+              }
+            },
+            "required": [
+              "open"
+            ]
+          },
+          "targets": [],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "sentry_mode",
+          "description": "Sentry Mode on or off.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean",
+                "description": ""
+              }
+            },
+            "required": [
+              "on"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/sentry"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "windows",
+          "description": "Vent or close the windows.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "vent",
+                  "close"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "targets": [
+            "vehicle/tesla/windows"
+          ],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        },
+        {
+          "name": "honk",
+          "description": "Honk the horn.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [],
+          "callerPermissions": [
+            "CarControl"
+          ],
+          "requiresConfirmation": true
+        },
+        {
+          "name": "flash_lights",
+          "description": "Flash the headlights.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "targets": [],
+          "callerPermissions": [
+            "CarControl"
+          ]
+        }
+      ]
+    }
   }
 }
