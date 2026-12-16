@@ -1,7 +1,7 @@
 {
   "name": "tesla-remote",
   "author": "TomBolger",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "keywords": [
     "pebble-app",
     "tesla"
@@ -567,8 +567,22 @@
       ]
     },
     "usesPermissions": [
-      "Internet",
-      "Location"
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "tesla.com",
+            "workers.dev"
+          ]
+        },
+        "reason": "To talk to your Tesla through Tesla's servers and Tesla Remote's relay",
+        "required": true
+      },
+      {
+        "name": "Location",
+        "reason": "To show how far you are from your car",
+        "required": false
+      }
     ],
     "plugin": {
       "description": "Your Tesla, through Tesla Remote's own setup on this phone: its status (battery, range, charging, locks, climate, temperatures, Sentry) and commands (lock, climate, seat heat, frunk and trunk, charging, windows, horn and lights).",
@@ -650,7 +664,7 @@
             "required": []
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/locked"
           ],
           "callerPermissions": [
             "CarControl"
@@ -667,7 +681,7 @@
             "required": []
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/locked"
           ],
           "callerPermissions": [
             "CarControl"
@@ -702,7 +716,8 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/climate",
+            "vehicle/tesla/set_temp"
           ],
           "callerPermissions": [
             "CarControl"
@@ -732,7 +747,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/set_temp"
           ],
           "callerPermissions": [
             "CarControl"
@@ -756,7 +771,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/climate"
           ],
           "callerPermissions": [
             "CarControl"
@@ -831,7 +846,7 @@
             "required": []
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/doors_open"
           ],
           "callerPermissions": [
             "CarControl"
@@ -848,7 +863,7 @@
             "required": []
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/doors_open"
           ],
           "callerPermissions": [
             "CarControl"
@@ -865,7 +880,7 @@
             "required": []
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/doors_open"
           ],
           "callerPermissions": [
             "CarControl"
@@ -889,7 +904,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/charging"
           ],
           "callerPermissions": [
             "CarControl"
@@ -914,7 +929,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/charge_limit"
           ],
           "callerPermissions": [
             "CarControl"
@@ -960,7 +975,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/sentry"
           ],
           "callerPermissions": [
             "CarControl"
@@ -987,7 +1002,7 @@
             ]
           },
           "targets": [
-            "vehicle/tesla"
+            "vehicle/tesla/windows"
           ],
           "callerPermissions": [
             "CarControl"
