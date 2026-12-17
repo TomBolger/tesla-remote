@@ -39,8 +39,8 @@ function viaRelay(url) {
 }
 function http(method, url, headers, body, cb) {
   url = viaRelay(url);
-  // Plugins (src/plugin) run where only fetch is promised; the app itself has XMLHttpRequest.
-  if (typeof XMLHttpRequest === 'undefined' && typeof fetch === 'function') return httpFetch(method, url, headers, body, cb);
+  // Plugins (src/plugin) get fetch; there even looking at XMLHttpRequest throws. The app itself uses XMLHttpRequest.
+  if (!hasXhr() && typeof fetch === 'function') return httpFetch(method, url, headers, body, cb);
   var x = new XMLHttpRequest();
   x.open(method, url, true);
   x.timeout = 45000;
@@ -51,6 +51,9 @@ function http(method, url, headers, body, cb) {
   x.ontimeout = function () { finish(0, 'timeout'); };
   x.onerror = function () { finish(0, 'network'); };
   x.send(body || null);
+}
+function hasXhr() {
+  try { return typeof XMLHttpRequest !== 'undefined'; } catch (e) { return false; }
 }
 function httpFetch(method, url, headers, body, cb) {
   var done = false;
