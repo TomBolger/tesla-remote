@@ -563,8 +563,10 @@ function refresh(cb) {
 }
 function useRefresh(rt, cb) {
   var c = cfg();
+  // Name every permission: Tesla gives no more than the owner granted, and a renewal that names none
+  // may come back with less (Tesla answers "Unauthorized missing scopes" from then on).
   http('POST', TOKEN_URL, { 'Content-Type': 'application/x-www-form-urlencoded' }, form({
-    grant_type: 'refresh_token', client_id: c.clientId, refresh_token: rt
+    grant_type: 'refresh_token', client_id: c.clientId, refresh_token: rt, scope: SCOPES
   }), function (s, txt) {
     var j = parse(txt);
     if (s === 200 && j && j.access_token) { saveTokens(j, rt); return cb(null); }
@@ -582,6 +584,21 @@ function withToken(cb) {
   cb(null);
 }
 
+// The permissions the current sign-in carries (from the access token; not secret), e.g. "openid vehicle_cmds"
+function grantedScopes() {
+  try {
+    var part = (tokens().access || '').split('.')[1];
+    if (!part) return '';
+    part = part.replace(/-/g, '+').replace(/_/g, '/');
+    while (part.length % 4) part += '=';
+    var bytes = C.b64decode(part), text = '';
+    for (var i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
+    var claims = JSON.parse(text);
+    var scp = claims.scp || claims.scope || [];
+    return (Array.isArray(scp) ? scp : String(scp).split(' ')).join(' ');
+  } catch (e) { return ''; }
+}
+
 // Authenticated Fleet API call -> cb(err, json)
 function api(method, path, body, cb, retried) {
   withToken(function (e) {
@@ -592,6 +609,9 @@ function api(method, path, body, cb, retried) {
       var msg = (j && (j.error_description || j.error)) || '';
       if (s >= 200 && s < 300) return cb(null, j || {});
       if (s === 401 && !retried) return refresh(function (re) { if (re) return cb(re); api(method, path, body, cb, true); });
+      // Missing permissions: renew once asking for all of them, then try again
+      if (s === 403 && /missing scopes/i.test(msg) && !retried) return refresh(function (re) { if (re) return cb(re); api(method, path, body, cb, true); });
+      if (s === 403 && /missing scopes/i.test(msg)) return cb(err('perm', 'Missing Tesla permission', msg + (grantedScopes() ? '; this sign-in has: ' + grantedScopes() : '')));
       if (s === 408 || /offline or asleep|vehicle unavailable/i.test(msg)) return cb(err('asleep', 'Car is asleep'));
       if (s === 0) return cb(err('net', 'Can\'t reach Tesla', 'no reply (offline, or blocked by the phone app)'));
       if (s === 401) return cb(err('setup', 'Sign in again'));
@@ -1017,7 +1037,7 @@ function command(name, value, progress, cb) {
 module.exports = {
   FLEET: FLEET, SCOPES: SCOPES, cfg: cfg, saveCfg: saveCfg, tokens: tokens, getJSON: getJSON, setJSON: setJSON,
   completeSignIn: completeSignIn, retryRegistration: retryRegistration, listVehicles: listVehicles, vehicleData: vehicleData,
-  vehicleState: vehicleState, wake: wake, signedData: signedData, estimateMotion: estimateMotion, refresh: refresh, nearbyChargers: nearbyChargers, command: command, COMMANDS: COMMANDS,
+  vehicleState: vehicleState, wake: wake, grantedScopes: grantedScopes, signedData: signedData, estimateMotion: estimateMotion, refresh: refresh, nearbyChargers: nearbyChargers, command: command, COMMANDS: COMMANDS,
   _internal: { handshake: handshake, sendSigned: sendSigned, tlv: tlv }
 };
 
