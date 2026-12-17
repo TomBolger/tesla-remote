@@ -49,7 +49,9 @@ function b64decode(s) {
 }
 function randomBytes(n) {
   var out = [];
-  var c = (typeof crypto !== 'undefined' && crypto && crypto.getRandomValues) ? crypto : null;
+  var c = null;
+  // In a Pebble plugin even looking at crypto may throw
+  try { c = (typeof crypto !== 'undefined' && crypto && crypto.getRandomValues) ? crypto : null; } catch (e) { c = null; }
   if (c && typeof Uint8Array !== 'undefined') {
     try {
       var a = new Uint8Array(n); c.getRandomValues(a);

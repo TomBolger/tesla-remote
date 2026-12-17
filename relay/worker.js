@@ -27,6 +27,13 @@ export default {
 
     const url = new URL(request.url);
     const parts = url.pathname.split('/');            // ["", host, ...path]
+    // /wait/<ms>: answers after up to 10 s. Tesla Remote's plugin has no timers of its own, so it
+    // asks the relay to wait while the car wakes up.
+    if (parts[1] === 'wait') {
+      const ms = Math.max(0, Math.min(10000, parseInt(parts[2], 10) || 0));
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return reply(200, '{"waited":' + ms + '}');
+    }
     const host = parts[1] || '';
     if (!ALLOWED_HOST.test(host)) {
       return reply(host ? 403 : 200, host ? '{"error":"host not allowed"}' : '{"ok":true,"service":"tesla-remote-relay"}');

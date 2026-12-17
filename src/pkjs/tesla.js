@@ -52,18 +52,43 @@ function http(method, url, headers, body, cb) {
   x.onerror = function () { finish(0, 'network'); };
   x.send(body || null);
 }
+// Plugins get no timers either ("nothing else" but fetch, WebSocket, location, storage, console).
+function timer() {
+  try { return typeof setTimeout === 'function' ? setTimeout : null; } catch (e) { return null; }
+}
+// Waits ms, then cb(). In a plugin: a blocking wait if the engine has one, else the relay waits
+// (relay/worker.js /wait/<ms>); an older relay answers at once, so it's asked again until the time is up.
+function sleep(ms, cb) {
+  var st = timer();
+  if (st) return st(cb, ms);
+  try {
+    if (typeof Atomics === 'object' && typeof SharedArrayBuffer === 'function') {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+      return cb();
+    }
+  } catch (e) { /* not allowed here */ }
+  var r = cfg().relay, end = Date.now() + ms, asks = 0;
+  if (!r || r === 'off') return cb();
+  (function again() {
+    var left = end - Date.now();
+    if (left <= 50 || asks++ > 80) return cb();
+    httpFetch('GET', r.replace(/\/+$/, '') + '/wait/' + Math.min(Math.round(left), 10000), {}, null, function () { again(); });
+  })();
+}
 function hasXhr() {
   try { return typeof XMLHttpRequest !== 'undefined'; } catch (e) { return false; }
 }
 function httpFetch(method, url, headers, body, cb) {
   var done = false;
   function finish(status, text) { if (done) return; done = true; cb(status, text); }
-  var timer = setTimeout(function () { finish(0, 'timeout'); }, 45000);
+  var st = timer();
+  var t = st ? st(function () { finish(0, 'timeout'); }, 45000) : null;
+  function stop() { if (t !== null) { try { clearTimeout(t); } catch (e) { /* none */ } } }
   var opts = { method: method, headers: headers || {} };
   if (body) opts.body = body;
   fetch(url, opts).then(function (r) {
-    return r.text().then(function (t) { clearTimeout(timer); finish(r.status, t || ''); });
-  }).catch(function () { clearTimeout(timer); finish(0, 'network'); });
+    return r.text().then(function (text) { stop(); finish(r.status, text || ''); });
+  }).catch(function () { stop(); finish(0, 'network'); });
 }
 function form(o) {
   return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&');
@@ -328,14 +353,14 @@ function wake(progress, cb) {
     var tries = 0;
     (function poll() {
       tries++;
-      setTimeout(function () {
+      sleep(tries === 1 ? 2000 : 3000, function () {
         vehicleState(function (se, st) {
           if (!se && st === 'online') return cb(null);
           if (tries >= 15) return cb(err('wake', 'Car did not wake'));
           progress('Waking car ' + tries);
           poll();
         });
-      }, tries === 1 ? 2000 : 3000);
+      });
     })();
   });
 }

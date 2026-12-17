@@ -47,7 +47,7 @@ Code: `src/plugin/main.js` (bundled with the phone code into `src/plugin/index.j
 - `docs/index.html`: the setup page. It must be on HTTPS because Tesla redirects back to it after sign-in. Turn on GitHub Pages for the `docs/` folder and make sure `CONFIG_URL` in `src/pkjs/index.js` matches.
 - `relay/worker.js`: the relay. Deploy it as a Cloudflare Worker and put its address in `RELAY_DEFAULT` in `docs/index.html`.
 - Art: source images live in `art/`. `python3 tools/make_assets.py` rebuilds the watch images and `src/c/art_geo.h`. A Cybertruck sheet with a third row (1600 x 288, row 3 = tonneau opening) is picked up automatically.
-- Build: `pebble build`. Tests: `node test/plugin_test.js`, `node test/protocol_test.js` and `node test/menu_test.js` (needs Python packages `cryptography` and `protobuf`, plus Python classes compiled from Tesla's `.proto` files in `test/pb/`).
+- Build: `pebble build`. Tests: `node test/plugin_test.js`, `node test/plugin_sandbox_test.js`, `node test/protocol_test.js` and `node test/menu_test.js` (needs Python packages `cryptography` and `protobuf`, plus Python classes compiled from Tesla's `.proto` files in `test/pb/`).
 
 ## Notes
 - The car key is stored inside the Pebble phone app on your phone. Remove it from the car (Controls > Locks) if you lose the phone.
