@@ -1058,6 +1058,7 @@ function pluginError(e) {
   var text = (e.text || 'Car error') + (e.extra && typeof e.extra !== 'number' ? ' (' + e.extra + ')' : '');
   if (e.code === 'setup' || e.code === 'novehicle') return ['AUTH_REQUIRED', 'Tesla Remote isn\'t signed in to your Tesla on this phone (' + text + '): open Tesla Remote\'s settings in the Pebble app.'];
   if (e.code === 'fault' && (e.extra === 3 || e.extra === 4)) return ['AUTH_REQUIRED', 'The car doesn\'t know this phone\'s key yet: pair it in Tesla Remote\'s settings.'];
+  if (e.code === 'perm') return ['AUTH_REQUIRED', 'Tesla says this sign-in isn\'t allowed to do that (' + text + '). In Tesla Remote\'s settings, sign in to Tesla again and leave every permission ticked, especially Vehicle Commands and Vehicle Charging Management.'];
   if (e.code === 'net') return ['UNKNOWN', 'No connection to Tesla (' + text + ').'];
   if (e.code === 'wake') return ['TIMEOUT', 'The car didn\'t wake up. Try again in a minute.'];
   if (e.code === 'engine') return ['UNKNOWN', 'This phone app is too old to sign car commands.'];
