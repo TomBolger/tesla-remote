@@ -457,6 +457,8 @@ function viaRelay(url) {
 }
 function http(method, url, headers, body, cb) {
   url = viaRelay(url);
+  // Plugins (src/plugin) run where only fetch is promised; the app itself has XMLHttpRequest.
+  if (typeof XMLHttpRequest === 'undefined' && typeof fetch === 'function') return httpFetch(method, url, headers, body, cb);
   var x = new XMLHttpRequest();
   x.open(method, url, true);
   x.timeout = 45000;
@@ -467,6 +469,16 @@ function http(method, url, headers, body, cb) {
   x.ontimeout = function () { finish(0, 'timeout'); };
   x.onerror = function () { finish(0, 'network'); };
   x.send(body || null);
+}
+function httpFetch(method, url, headers, body, cb) {
+  var done = false;
+  function finish(status, text) { if (done) return; done = true; cb(status, text); }
+  var timer = setTimeout(function () { finish(0, 'timeout'); }, 45000);
+  var opts = { method: method, headers: headers || {} };
+  if (body) opts.body = body;
+  fetch(url, opts).then(function (r) {
+    return r.text().then(function (t) { clearTimeout(timer); finish(r.status, t || ''); });
+  }).catch(function () { clearTimeout(timer); finish(0, 'network'); });
 }
 function form(o) {
   return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&');
@@ -1011,6 +1023,8 @@ function useMiles(d) {
 // Car errors -> plugin errors the caller can explain
 function pluginError(e) {
   e = e || {};
+  // Not one of the car's own errors (those have code and text): a crash here, so say exactly what it was
+  if (!e.code && !e.text) return ['UNKNOWN', 'Tesla Remote\'s plugin failed: ' + (e.message || String(e)) + (e.stack ? ' @ ' + String(e.stack).split('\n').slice(0, 2).join(' | ') : '')];
   var text = (e.text || 'Car error') + (e.extra && typeof e.extra !== 'number' ? ' (' + e.extra + ')' : '');
   if (e.code === 'setup' || e.code === 'novehicle') return ['AUTH_REQUIRED', 'Tesla Remote isn\'t signed in to your Tesla on this phone (' + text + '): open Tesla Remote\'s settings in the Pebble app.'];
   if (e.code === 'fault' && (e.extra === 3 || e.extra === 4)) return ['AUTH_REQUIRED', 'The car doesn\'t know this phone\'s key yet: pair it in Tesla Remote\'s settings.'];

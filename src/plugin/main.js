@@ -28,6 +28,8 @@ function useMiles(d) {
 // Car errors -> plugin errors the caller can explain
 function pluginError(e) {
   e = e || {};
+  // Not one of the car's own errors (those have code and text): a crash here, so say exactly what it was
+  if (!e.code && !e.text) return ['UNKNOWN', 'Tesla Remote\'s plugin failed: ' + (e.message || String(e)) + (e.stack ? ' @ ' + String(e.stack).split('\n').slice(0, 2).join(' | ') : '')];
   var text = (e.text || 'Car error') + (e.extra && typeof e.extra !== 'number' ? ' (' + e.extra + ')' : '');
   if (e.code === 'setup' || e.code === 'novehicle') return ['AUTH_REQUIRED', 'Tesla Remote isn\'t signed in to your Tesla on this phone (' + text + '): open Tesla Remote\'s settings in the Pebble app.'];
   if (e.code === 'fault' && (e.extra === 3 || e.extra === 4)) return ['AUTH_REQUIRED', 'The car doesn\'t know this phone\'s key yet: pair it in Tesla Remote\'s settings.'];
